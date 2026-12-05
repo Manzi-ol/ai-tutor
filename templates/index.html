@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Tutor</title>
+  <style>
+    :root { --ink:#1b1b3a; --muted:#64648c; --accent:#6d28d9; --line:#e2e0f0; --bg:#f7f5ff; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; color:var(--ink); background:var(--bg); }
+    header { max-width:1040px; margin:0 auto; padding:44px 24px 8px; }
+    h1 { margin:0 0 8px; font-size:2.1rem; }
+    p.lead { margin:0; color:var(--muted); }
+    main { max-width:1040px; margin:0 auto; padding:24px; display:grid; gap:24px; grid-template-columns:1fr 1fr; }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; }
+    label { display:block; font-weight:600; margin-bottom:6px; }
+    textarea, input { width:100%; padding:11px; border:1px solid var(--line); border-radius:9px; font:inherit; }
+    textarea { min-height:300px; resize:vertical; }
+    input { margin-bottom:12px; }
+    button { background:var(--accent); color:#fff; border:0; padding:11px 18px; border-radius:9px; font:inherit; font-weight:600; cursor:pointer; }
+    #status { color:#b91c1c; min-height:1.2em; margin:10px 0; }
+    .answer { font-size:1.02rem; line-height:1.55; }
+    .meta { color:var(--muted); font-size:.82rem; margin-top:10px; }
+    .source { border-top:1px dashed var(--line); padding:10px 0; font-size:.88rem; }
+    .source strong { color:var(--accent); font-size:.78rem; }
+    .hint { font-size:.8rem; color:var(--muted); margin-top:8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>AI Tutor</h1>
+    <p class="lead">Answers come from your notes. Nothing is invented when the notes are silent.</p>
+  </header>
+  <main>
+    <section class="panel">
+      <label for="notes">Your notes</label>
+      <textarea id="notes">{{ sample_notes }}</textarea>
+      <p class="hint">Separate paragraphs with a blank line for better retrieval.</p>
+    </section>
+    <section class="panel">
+      <label for="question">Question</label>
+      <input id="question" placeholder="What do plants need for photosynthesis?">
+      <button id="ask">Ask the tutor</button>
+      <div id="status"></div>
+      <div id="output"></div>
+    </section>
+  </main>
+  <script>
+    const ask = document.getElementById("ask");
+    const output = document.getElementById("output");
+    const status = document.getElementById("status");
+    ask.addEventListener("click", async () => {
+      status.textContent = "";
+      output.innerHTML = "<p>Searching your notes...</p>";
+      const response = await fetch("/api/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          notes: document.getElementById("notes").value,
+          question: document.getElementById("question").value
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) { status.textContent = data.error; output.innerHTML = ""; return; }
+      output.innerHTML = "<p class='answer'></p><p class='meta'></p><div class='sources'></div>";
+      output.querySelector(".answer").textContent = data.answer;
+      output.querySelector(".meta").textContent = "Confidence " + data.confidence + "% | method: " + data.method;
+      data.sources.forEach((source) => {
+        const div = document.createElement("div");
+        div.className = "source";
+        const label = document.createElement("strong");
+        label.textContent = "SOURCE " + source.score;
+        const text = document.createElement("div");
+        text.textContent = source.text;
+        div.append(label, text);
+        output.querySelector(".sources").appendChild(div);
+      });
+    });
+  </script>
+</body>
+</html>
