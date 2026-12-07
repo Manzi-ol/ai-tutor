@@ -75,3 +75,14 @@ python -m unittest -v
 ---
 
 Built by [Manzi](https://github.com/Manzi-ol) - Phase 3: AI-Powered.
+
+## Deploy
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Manzi-ol/ai-tutor)
+
+The repo ships a `render.yaml` blueprint, a `Procfile`, and a `Dockerfile`, so it can run on any container host:
+
+```bash
+docker build -t ai-tutor .
+docker run -p 8000:8000 -e PORT=8000 ai-tutor
+```
